@@ -76,10 +76,6 @@ function Project:set_define( name, value, configuration, platform )
 	self.module:set_define( name, value, configuration, platform )
 end
 
-function Project:set_flag( name, configuration, platform )
-	self.module:set_flag( name, configuration, platform )
-end
-
 function Project:set_setting( setting, value, configuration, platform )
 	self.module:set_setting( setting, value, configuration, platform )
 end
@@ -163,17 +159,12 @@ end
 
 function Project:finalize_config( config )
 	local final_defines = table.uniq( config.defines )
-	local final_flags = table.uniq( config.flags )
 	local final_include_dirs = table.uniq( config.include_dirs )
 	local final_library_dirs = table.uniq( config.library_dirs )
 	local final_library_files = table.uniq( config.library_files )
 	
 	if final_defines then
 		defines( final_defines )
-	end
-	
-	if final_flags then
-		flags( final_flags )
 	end
 	
 	if final_include_dirs then
@@ -202,13 +193,9 @@ function Project:finalize_config( config )
 		elseif setting == ConfigurationSettings.Symbols then
 			symbols( value )
 		elseif setting == ConfigurationSettings.PrecompiledHeader then
-			if value == ConfigurationPrecompiledHeader.Off then
-				flags{ "NoPCH" }
-			end
+			enablepch( value )
 		elseif setting == ConfigurationSettings.MultiProcessorCompile then
-			if value == ConfigurationMultiProcessorCompile.On then
-				flags{ "MultiProcessorCompile" }
-			end
+			multiprocessorcompile( value )
 		else
 			throw( "Invalid setting " .. setting )
 		end

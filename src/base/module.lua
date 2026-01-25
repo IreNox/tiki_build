@@ -160,10 +160,6 @@ function Module:set_define( name, value, configuration, platform )
 	self.config:set_define( name, value, configuration, platform )
 end
 
-function Module:set_flag( name, configuration, platform )
-	self.config:set_flag( name, configuration, platform )
-end
-
 function Module:set_setting( setting, value, configuration, platform )
 	self.config:set_setting( setting, value, configuration, platform )
 end

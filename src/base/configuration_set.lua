@@ -66,10 +66,6 @@ function ConfigurationSet:set_define( name, value, configuration, platform )
 	self:get_config( configuration, platform ):set_define( name, value, self.base_path )
 end
 
-function ConfigurationSet:set_flag( name, configuration, platform )
-	self:get_config( configuration, platform ):set_flag( name, self.base_path )
-end
-
 function ConfigurationSet:set_setting( setting, value, configuration, platform )
 	self:get_config( configuration, platform ):set_setting( setting, value )
 end

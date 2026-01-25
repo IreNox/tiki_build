@@ -66,7 +66,6 @@ ConfigurationSettings = {
 Configuration = class{
 	defines = {},
 	settings = {},
-	flags = {},
 	include_dirs = {},
 	library_dirs = {},
 	library_files = {},
@@ -106,14 +105,6 @@ function Configuration:set_define( name, value )
 	else
 		table.insert( self.defines, name .. "=" .. value )
 	end
-end
-
-function Configuration:set_flag( name )
-	if type( name ) ~= "string" then
-		throw("[set_flag] Invalid args.")
-	end
-
-	table.insert( self.flags, name )
 end
 
 function Configuration:set_setting( setting, value )
@@ -191,7 +182,6 @@ function Configuration:apply_configuration( target )
 	end
 		
 	target.defines = table.join( target.defines, self.defines )	
-	target.flags = table.join( target.flags, self.flags )
 	target.include_dirs = table.join( target.include_dirs, self.include_dirs )
 	target.library_dirs = table.join( target.library_dirs, self.library_dirs )
 	target.library_files = table.join( target.library_files, self.library_files )
