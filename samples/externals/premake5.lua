@@ -10,4 +10,6 @@ project:add_external( "https://www.sqlite.org/" )
 
 project:add_external( "vcpkg://miniz" )
 
+project:add_external( "local://../local_externals/my_external2" )
+
 finalize_default_solution( project )
