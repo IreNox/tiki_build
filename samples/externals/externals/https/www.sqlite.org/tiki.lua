@@ -34,12 +34,12 @@ if not os.isfile( download_path ) then
 	local result_str, result_code = http.download( download_url, download_path )
 	if result_code ~= 200 then
 		os.remove( download_path )
-		throw( "SQLite download failed with error " .. result_code .. ": " .. result_str )
+		throw( "Download of '" .. download_url .. "' failed with error " .. result_code .. ": " .. result_str )
 	end
 	
 	if not zip.extract( download_path, tiki.external.export_path ) then
 		os.remove( download_path )
-		throw( "Failed to extract SQLite" )
+		throw( "Failed to extract " .. download_path )
 	end
 end
 

@@ -22,8 +22,6 @@ return
 		"base/targets.lua"
 	},
 	dynamic = {
-		"actions/**",
-		"extensions/**",
-		"externals/**"
+		"actions/**"
 	}
 }
