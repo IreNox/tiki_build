@@ -28,6 +28,7 @@ function External:new( url )
 	local file_path = external_new.url
 	file_path = file_path:gsub( ":", "" )
 	file_path = file_path:gsub( "//", "/" )
+	file_path = file_path:gsub( "%.%./", "" )
 	external_new.file_path = file_path
 
 	local url_protocol = url:match( '^(.*):' )
