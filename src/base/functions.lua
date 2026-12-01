@@ -134,6 +134,22 @@ function table.length( table2 )
 	return count
 end
 
+function table.merge( target, source )
+	for key, value in pairs( source ) do
+		local target_value = rawget( target, key )
+		if type( value ) == 'table' then
+			if target_value == nil then
+				target[ key ] = {}
+			end
+			table.merge( target[ key ], value )
+		elseif target_value ~= nil and target_value ~= value and
+			throw( "table merge conflict in key '" .. key .. "' value '" .. target_value .. "' doesn't match new value '" .. value .. "'" )
+		else
+			target[ key ] = value
+		end
+	end
+end
+
 function copy_instance( target, source )
 	for name,value in pairs( source ) do		
 		if ( type( value ) == "table" and name ~= "__index" ) then
@@ -172,10 +188,10 @@ function tiki.isfile( file_path )
 	return os.isfile( file_path )
 end
 
-function tiki.loadfile( file_path )
+function tiki.loadfile( file_path, context )
 	local file_func = nil
 	if tiki.files[ file_path ] then
-		file_func = assert( (loadstring or load)( tiki.files[ file_path ] ) )
+		file_func = assert( load( tiki.files[ file_path ] ) )
 	else
 		local local_path = path.join( tiki.root_path, file_path )
 		if os.isfile( local_path ) then
@@ -187,6 +203,10 @@ function tiki.loadfile( file_path )
 	
 	if not file_func then
 		throw( "Failed to load script file: " .. file_path )
+	end
+	
+	if context
+		setfenv( file_func, setmetatable( context, { __index = _G } ) )
 	end
 	
 	return file_func

@@ -100,12 +100,12 @@ function Project:add_post_build_step( step_script, step_data, configuration, pla
 	self.module:add_post_build_step( step_script, step_data, configuration, platform )
 end
 
-function Project:add_dependency( module_name )
-	self.module:add_dependency( module_name )
+function Project:add_dependency( module_name, options )
+	self.module:add_dependency( module_name, options )
 end
 
-function Project:add_external( url )
-	self.module:add_external( url )
+function Project:add_external( url, options )
+	self.module:add_external( url, options )
 end
 
 function Project:add_project_dependency( project )
@@ -251,7 +251,7 @@ function Project:finalize( solution )
 	language( "C++" )
 	
 	if tiki.host_platform == Platforms.Windows and tiki.target_platform == Platforms.Linux then
-		-- TODO: wait for PR: debugger( "LinuxWSLDebugger" )
+		--debugger( "LinuxWSLDebugger" )
 		toolchainversion( "wsl2" )
 	end
 	

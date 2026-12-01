@@ -20,6 +20,20 @@ External = class{
 
 local global_external_storage = {}
 
+function find_external_module( url, importing_module, options )
+	for _, external in ipairs( global_external_storage ) do
+		if external.url == url then
+			return external.module
+		end
+	end
+	
+	local external = External:new( url )
+	external:export( importing_module.config.base_path )
+	external:load( importing_module.config.base_path, options )
+	
+	return external.module
+end
+
 function External:new( url )
 	local external_new = class_instance( self )
 	external_new.url		= url:match( '(.*)@' ) or url:match( '(.*)$' )
@@ -257,20 +271,20 @@ function External:load( additional_import_path )
 	end
 
 	print( "Load Module from " .. import_file )
-	
-	self.import_file = import_file
-	self.import_func = tiki.loadfile( import_file )
-	
+
 	self.module = Module:new( self.file_path:gsub( "/", '_' ) )
 	self.module:set_base_path( self.export_path )
-
-	module = self.module
-	tiki.external = self
+	
+	local import_context = {
+		module = self.module,
+		external = self,
+		options = self.import_options
+	}
+	
+	self.import_file = import_file
+	self.import_func = tiki.loadfile( import_file, import_context )
 	
 	self.import_func()
-	
-	tiki.external = nil
-	module = nil
 	
 	if self.type == ExternalTypes.Vcpkg then
 		self.module.org_import_func = self.module.import_func
@@ -298,18 +312,4 @@ function External:load( additional_import_path )
 			end
 		end
 	end
-end
-
-function find_external_module( url, importing_module )
-	for _, external in ipairs( global_external_storage ) do
-		if external.url == url then
-			return external.module
-		end
-	end
-	
-	local external = External:new( url )
-	external:export( importing_module.config.base_path )
-	external:load( importing_module.config.base_path )
-	
-	return external.module
 end

@@ -3,6 +3,7 @@ Module = class{
 	name = nil,
 	module_type = 0,
 	import_func = nil,
+	import_options = {},
 	config = nil,
 	module_dependencies = {},
 	external_dependencies = {},
@@ -41,7 +42,7 @@ function add_module_include_path( include_path )
 	table.insert( global_module_include_pathes, module_include_path )
 end
 
-function find_module( module_name, importer_name )
+function find_module( module_name, importer_name, options )
 	--print( "Module: " .. module_name )
 
 	local import_name = module_name
@@ -52,13 +53,13 @@ function find_module( module_name, importer_name )
 		import_base = module_name:sub( 0, import_name_slash - 1 )
 	end
 
-	for _, module in pairs( global_module_storage ) do
-		if module.name == import_name then
-			return module
-		end
+	local existing_module = global_module_storage[ import_name ]
+	if existing_module then
+		return existing_module
 	end
 	
 	--print( "Search for: " .. import_base .. "/" .. import_name )
+	local module_instance = nil
 	local module_found = false
 	local module_filename = ""
 	for i, include_path in pairs( global_module_include_pathes ) do
@@ -71,8 +72,18 @@ function find_module( module_name, importer_name )
 			if module_found then
 				throw( "Module " .. import_name .. " has multiple file locations:\n" .. module_filename .. "\nand:\n" .. filename )
 			end
-		
-			dofile( filename )
+			
+			module_instance = Module:new( module_name, options )
+			module_instance:set_base_path( module_path )
+			
+			local import_context = {
+				module = module_instance,
+				options = options
+			}
+			
+			local import_func = tiki.loadfile( filename, import_context );
+			import_func()
+			
 			module_found = true
 			module_filename = filename
 		end
@@ -86,36 +97,16 @@ function find_module( module_name, importer_name )
 		throw( "Can not import " .. module_name )
 	end
 	
-	if #global_module_storage > 0 then
-		local last_module = global_module_storage[ #global_module_storage ]
-		if last_module.name == import_name then
-			return last_module
-		end
-	end
-	
-	print( "Model include directories:" )
-	for _, include_path in pairs( global_module_include_pathes ) do
-		print( include_path )
-	end
-	
-	local error_text = "Module with name '" .. module_name .. "' not found."
-	if importer_name then
-		error_text = error_text .. " Imported by " .. importer_name .. "!"
-	end
-	throw( error_text )
-	return nil
+	return module_instance
 end
 
-function Module:new( name )
+function Module:new( name, options )
 	if name == nil then
-		local source = debug.getinfo( 2 ).source
-		name = path.getbasename( source )
+		throw( "No Module name given." )
 	end
 
-	for _,module in pairs( global_module_storage ) do
-		if ( module.name == name ) then
-			throw( "Module name already used: " .. name .. "\nmodule " .. module.stack_trace )
-		end
+	if global_module_storage[ name ] then
+		throw( "Module name already used: " .. name .. "\nmodule " .. module.stack_trace )
 	end
 
 	local module_new = class_instance( self )
@@ -124,7 +115,7 @@ function Module:new( name )
 	module_new.module_type	= tiki.default_module_type
 	module_new.stack_trace	= debug.traceback()
 		
-	table.insert( global_module_storage, module_new )
+	global_module_storage[ name ] = module_new
 
 	ModuleExtensions:execute_new_hook( module_new )
 
@@ -184,34 +175,40 @@ function Module:add_post_build_step( step_script, step_data, configuration, plat
 	self.config:add_post_build_step( step_script, step_data, configuration, platform )
 end
 
-function Module:add_dependency( module_name )
+function Module:add_dependency( module_name, options )
 	if type( module_name ) ~= "string" then
-		throw( "module_name of a dependency must be a valid string." )		
+		throw( "module_name of a dependency must be a valid string." )
+	end
+	
+	if options == nil then
+		options = {}
+	elseif type( options  ) ~= "table" then
+		throw( "options of a dependency must be a valid table." )
 	end
 
-	table.insert( self.module_dependencies, module_name )
+	self.module_dependencies[ module_name ] = options
 end
 
-function Module:add_external( url )
+function Module:add_external( url, options )
 	if not type( url ) == "string" then
 		throw( "url of a external dependency must be a valid string." )		
 	end
 
-	table.insert( self.external_dependencies, url )
+	self.external_dependencies[ url ] = options
 end
 
 function Module:resolve_dependency( target_list )
-	for _, module_name in ipairs( self.module_dependencies ) do
-		local module = find_module( module_name, self.name )
-
+	for module_name, options in pairs( self.module_dependencies ) do
+		local module = find_module( module_name, self.name, options )
+		
 		if not table.contains( target_list, module ) then
 			table.insert( target_list, module )
 			module:resolve_dependency( target_list )
 		end		
 	end
 	
-	for _, url in ipairs( self.external_dependencies ) do
-		local module = find_external_module( url, self )
+	for url, options in pairs( self.external_dependencies ) do
+		local module = find_external_module( url, self, options )
 		
 		if not table.contains( target_list, module ) then
 			table.insert( target_list, module )
@@ -354,7 +351,7 @@ function Module:finalize( solution, project, config )
 	ModuleExtensions:execute_pre_finalize_hook( solution, project, self )
 
 	if self.import_func ~= nil and type( self.import_func ) == "function" then
-		self.import_func( project, solution )
+		self.import_func( project, solution, self.import_options )
 	end
 	
 	self:finalize_files( project )
