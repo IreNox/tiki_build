@@ -243,7 +243,12 @@ function External:load( additional_import_path )
 			
 			if not tiki.isfile( import_file ) then
 				table.insert( tried_import_files, import_file );
-				import_file = path.join( additional_import_path, "externals", self.file_path, "tiki.lua" )
+				import_file = path.join( path.getdirectory( _PREMAKE_COMMAND ), "externals", self.file_path, "tiki.lua" )
+
+				if not tiki.isfile( import_file ) then
+					table.insert( tried_import_files, import_file );
+					import_file = path.join( additional_import_path, "externals", self.file_path, "tiki.lua" )
+				end
 			end
 		end
 	end
